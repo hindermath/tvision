@@ -185,6 +185,52 @@ sdh_manifest_paths() {
   ' "$manifest"
 }
 
+sdh_assert_safe_managed_destination() {
+  local repo="$1"
+  local relative="$2"
+  local target current component resolved_repo resolved_existing
+  local existing
+
+  if [ ! -d "$repo" ] || [ -L "$repo" ] \
+      || printf '%s' "$relative" | LC_ALL=C grep -q '[[:cntrl:]]'; then
+    sdh_log 'LIE003: unsicherer verwalteter Pfad / unsafe managed path: [redacted]' >&2
+    return 1
+  fi
+
+  case "$relative" in
+    ""|/*|\\*|[A-Za-z]:*|..|../*|*/../*|*/..|-*|*/-*|*'\'*|*$'\n'*|*$'\r'*|*$'\t'*)
+      sdh_log 'LIE003: unsicherer verwalteter Pfad / unsafe managed path: [redacted]' >&2
+      return 1
+      ;;
+  esac
+
+  current="$repo"
+  while IFS= read -r component; do
+    [ -n "$component" ] || continue
+    current="$current/$component"
+    if [ -L "$current" ]; then
+      sdh_log "LIE005: verwalteter Pfad enthaelt einen symbolischen Link / managed path contains a symbolic link: $relative" >&2
+      return 1
+    fi
+  done < <(printf '%s\n' "$relative" | tr '/' '\n')
+
+  target="$repo/$relative"
+  existing="$target"
+  while [ ! -e "$existing" ] && [ ! -L "$existing" ]; do
+    [ "$existing" != "$repo" ] || break
+    existing="$(dirname "$existing")"
+  done
+  resolved_repo="$(realpath "$repo")" || return 1
+  resolved_existing="$(realpath "$existing")" || return 1
+  case "$resolved_existing" in
+    "$resolved_repo"|"$resolved_repo"/*) ;;
+    *)
+      sdh_log "LIE005: verwalteter Pfad verlaesst das Repository / managed path escapes repository: $relative" >&2
+      return 1
+      ;;
+  esac
+}
+
 sdh_sync_baseline() {
   local source_dir="$1"
   local target_dir="$2"
