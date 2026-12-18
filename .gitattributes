@@ -16,3 +16,5 @@ specs/intake-authoring-archive/**/target.md -whitespace
 # Byte-bound rollout inputs retain LF also on Windows.
 scripts/config/spec-kit-project-statistics-governance-presets.json text eol=lf
 .specify/presets/secure-development-assurance-governance/** text eol=lf
+scripts/config/spec-kit-constitution-governance-presets.json text eol=lf
+.specify/presets/constitution-governance/** text eol=lf

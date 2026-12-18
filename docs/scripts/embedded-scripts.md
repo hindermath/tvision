@@ -39,6 +39,13 @@ Change their respective canonical source first, then propagate the result.*
 | `.specify/presets/autonomous-run-governance/tests/test-native-read-only-result.ps1` | `.specify` |
 | `.specify/presets/autonomous-run-governance/tests/test-release-documentation.ps1` | `.specify` |
 | `.specify/presets/autonomous-run-governance/tests/test-release-status.ps1` | `.specify` |
+| `.specify/presets/constitution-governance/scripts/build_release_evidence.py` | `.specify` |
+| `.specify/presets/constitution-governance/scripts/check_manifest.py` | `.specify` |
+| `.specify/presets/constitution-governance/scripts/constitution_governance.py` | `.specify` |
+| `.specify/presets/constitution-governance/scripts/constitution-governance.ps1` | `.specify` |
+| `.specify/presets/constitution-governance/scripts/constitution-governance.sh` | `.specify` |
+| `.specify/presets/constitution-governance/tests/test_constitution.py` | `.specify` |
+| `.specify/presets/constitution-governance/tests/test_routing.py` | `.specify` |
 | `.specify/presets/cross-platform-governance/tests/test-documentation-closeout.ps1` | `.specify` |
 | `.specify/presets/cross-platform-governance/tests/test-release-status.ps1` | `.specify` |
 | `.specify/presets/intake-authoring-governance/scripts/resolve-intake-archive-target.py` | `.specify` |
