@@ -43,7 +43,7 @@ Options:
   --gsdb-required true|false  Whether GSDB applies. Default: true for Level-2 repos.
   --preset-profile NAME       Entry-scoped preset profile. It never changes the registry default.
                               Default: registry defaultPresetProfile,
-                              otherwise standard-eight-governance-presets for GSDB Level-2.
+                              otherwise constitution-fifteen-governance-presets for Level 1/2.
   --role NAME                 Registry role note. Default: level-2-project or level-1-workspace.
   --source NAME               Registration source. Default: manual-registration or maintenance-discovery.
   --dry-run                   Show the registry update without writing.
@@ -198,6 +198,12 @@ register_repository() {
 
   local project_name level language msl_status gsdb_required preset_profile role repo_rel today dry_run
 
+  repo_rel="$(to_home_relative "$repo")"
+  case "$repo_rel" in
+    SpecKitPresetProjects/*)
+      printf 'SKIP preset source: %s\n' "$repo_rel"
+      return 0 ;;
+  esac
   project_name="$(basename "$repo")"
   level="${OPT_LEVEL:-$(infer_level "$repo")}"
   case "$level" in
@@ -254,11 +260,7 @@ PY
 )"
   fi
   if [ -z "$preset_profile" ]; then
-    if [ "$level" = "2" ] && [ "$gsdb_required" = "true" ]; then
-      preset_profile="standard-eight-governance-presets"
-    else
-      preset_profile="none"
-    fi
+    preset_profile="constitution-fifteen-governance-presets"
   fi
 
   role="$OPT_ROLE"
@@ -270,7 +272,6 @@ PY
     fi
   fi
 
-  repo_rel="$(to_home_relative "$repo")"
   today="$(date +%Y-%m-%d)"
   dry_run="false"
   $OPT_DRY_RUN && dry_run="true"
@@ -310,7 +311,8 @@ else:
     data = {
         "schemaVersion": 1,
         "description": "Local operational registry for GSDB-relevant level-1 and level-2 repositories. Paths are relative to the user's home directory.",
-        "defaultPresetProfile": "standard-eight-governance-presets",
+        "defaultPresetProfile": "constitution-fifteen-governance-presets",
+        "level0PresetProfile": "constitution-fifteen-governance-presets",
         "updatedAt": today,
         "repositories": [],
     }

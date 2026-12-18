@@ -156,6 +156,11 @@ function Register-HBRepository {
         throw "kein Git-Repository / not a Git repository: ${Repository}"
     }
 
+    $repoRel = Get-HomeRelativePath $Repository
+    if ($repoRel -like 'SpecKitPresetProjects/*') {
+        Write-Host "SKIP preset source: $repoRel"
+        return
+    }
     $projectName = Split-Path -Leaf $Repository
     $effectiveLevel = if ($Level) { $Level } else { Get-HBInferredLevel -Repository $Repository }
 
@@ -184,7 +189,6 @@ function Register-HBRepository {
     }
 
     $today = Get-Date -Format 'yyyy-MM-dd'
-    $repoRel = Get-HomeRelativePath $Repository
 
     if (Test-Path $RegistryPath) {
         $data = Get-Content $RegistryPath -Raw | ConvertFrom-Json
@@ -192,7 +196,8 @@ function Register-HBRepository {
         $data = [pscustomobject]@{
             schemaVersion = 1
             description = "Local operational registry for GSDB-relevant level-1 and level-2 repositories. Paths are relative to the user's home directory."
-            defaultPresetProfile = 'standard-eight-governance-presets'
+            defaultPresetProfile = 'constitution-fifteen-governance-presets'
+            level0PresetProfile = 'constitution-fifteen-governance-presets'
             updatedAt = $today
             repositories = @()
         }
@@ -204,7 +209,7 @@ function Register-HBRepository {
         $effectivePresetProfile = [string]$data.defaultPresetProfile
     }
     if (-not $effectivePresetProfile) {
-        $effectivePresetProfile = if (($effectiveLevel -eq '2') -and ($gsdbRequiredValue -eq 'true')) { 'standard-eight-governance-presets' } else { 'none' }
+        $effectivePresetProfile = 'constitution-fifteen-governance-presets'
     }
 
     $repos = @($data.repositories)

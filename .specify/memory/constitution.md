@@ -1193,10 +1193,7 @@ across Spec Kit updates.*
 <!-- project-statistics-rollout:begin -->
 ## Statistik-Preset und Pflege / Statistics preset and maintenance
 
-Das aktuelle Projektprofil ist `project-statistics-fourteen-governance-presets`:
-bestehende 12er-Basis plus Assurance v0.1.11 bei Prioritaet 15 und Statistik
-v0.1.5 bei Prioritaet 90. Dieser Projektvertrag hat Vorrang vor alten Profilangaben. Globale Defaults
-bleiben erhalten; die operative lokale Zuordnung folgt erst nach Lieferung.
+Das Profil `constitution-fifteen-governance-presets` enthält Statistik v0.1.5 mit Priorität 90.
 `docs/project-statistics/config.json` steuert den getrennten UTC-/52-Wochen-Kontext.
 Profil 2 bleibt kanonisch; Referenzmodelle im neuen Kontext bleiben aus.
 Nach abgeschlossenem Feature/Implementierungsabschnitt Inhalte zuerst committen,

@@ -9,9 +9,9 @@
 
 ## Zweck / Purpose
 
-**DE:** Diese Datei zeigt die Verbindung zur Richtlinie Sichere Entwicklung, zu den zwoelf Checklisten und zu den Spec-Kit-Preset-Profilen. Das oeffentliche Standardprofil umfasst acht Presets. Das verwaltete Profil ergaenzt drei optionale Intake-Presets. Die Datei ist eine Lese- und Pruefbruecke und ersetzt keine projektspezifischen Nachweise.
+**DE:** Diese Datei zeigt die Verbindung zur Richtlinie Sichere Entwicklung, zu den zwoelf Checklisten und zu den Spec-Kit-Preset-Profilen. Die kanonische Flotte verwendet 15 Presets einschließlich Constitution Governance. Das verwaltete Profil ergaenzt drei optionale Intake-Presets. Die Datei ist eine Lese- und Pruefbruecke und ersetzt keine projektspezifischen Nachweise.
 
-**EN:** This file connects the related documents to the Secure Development Guideline, the twelve checklists, and the Spec Kit preset profiles. The public default contains eight presets. The managed profile adds three optional intake presets. The file is a reading and review bridge and does not replace project-specific evidence.
+**EN:** This file connects the related documents to the Secure Development Guideline, the twelve checklists, and the Spec Kit preset profiles. The canonical fleet uses 15 presets including Constitution Governance. The managed profile adds three optional intake presets. The file is a reading and review bridge and does not replace project-specific evidence.
 
 ## Preset-Profile und Prioritaet / Preset Profiles and Priority
 
