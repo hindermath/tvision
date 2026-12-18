@@ -231,8 +231,10 @@ class MaintenanceContractTests(unittest.TestCase):
             "intake-sequencing-eleven-governance-presets": 11,
             "model-routing-twelve-governance-presets": 12,
             "secure-development-assurance-thirteen-governance-presets": 13,
+            "project-statistics-fourteen-governance-presets": 14,
+            "constitution-fifteen-governance-presets": 15,
         }
-        self.assertEqual(catalog["defaultProfile"], "standard-eight-governance-presets")
+        self.assertEqual(catalog["defaultProfile"], "constitution-fifteen-governance-presets")
         self.assertIsNone(catalog["profiles"]["none"]["presetConfig"])
         for profile, count in expected.items():
             relative = catalog["profiles"][profile]["presetConfig"]
@@ -241,7 +243,8 @@ class MaintenanceContractTests(unittest.TestCase):
 
         example = read_json(CONFIG / "level2-repository-registry.example.json")
         supported = set(catalog["profiles"])
-        self.assertIn(example["defaultPresetProfile"], supported)
+        self.assertEqual(example["defaultPresetProfile"], catalog["defaultProfile"])
+        self.assertEqual(example["level0PresetProfile"], catalog["defaultProfile"])
         for entry in example["repositories"]:
             self.assertIn(entry["presetProfile"], supported)
 
@@ -331,6 +334,10 @@ class MaintenanceContractTests(unittest.TestCase):
                     {"path": "Fleet/cc65", "primaryLanguage": "cc65", "mslStatus": "non-msl"},
                 ]
             }
+            profile = "constitution-fifteen-governance-presets"
+            entries.update(defaultPresetProfile=profile, level0PresetProfile=profile)
+            for entry in entries["repositories"]:
+                entry["presetProfile"] = profile
             registry.write_text(json.dumps(entries), encoding="utf-8")
             accepted_before = registry.read_bytes()
             accepted = subprocess.run(
@@ -344,6 +351,14 @@ class MaintenanceContractTests(unittest.TestCase):
             )
             self.assertEqual(accepted.returncode, 0, accepted.stdout)
             self.assertEqual(registry.read_bytes(), accepted_before)
+            for target, key in [(entries, "level0PresetProfile"), (entries, "defaultPresetProfile"),
+                                (entries["repositories"][0], "presetProfile")]:
+                target[key] = "model-routing-twelve-governance-presets"
+                registry.write_text(json.dumps(entries), encoding="utf-8")
+                drift = subprocess.run(accepted.args, text=True, capture_output=True)
+                self.assertEqual(drift.returncode, 1, drift.stdout)
+                self.assertIn("DRIFT", drift.stdout)
+                target[key] = profile
 
             entries["repositories"][0]["mslStatus"] = "non-msl"
             entries["repositories"][1]["mslStatus"] = "msl"

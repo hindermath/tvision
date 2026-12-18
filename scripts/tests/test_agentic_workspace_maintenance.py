@@ -1292,7 +1292,12 @@ class AgenticWorkspaceMaintenanceTests(unittest.TestCase):
             manifest = fixture.manifest()
             registry = fixture.root / "registry.json"
             registry.write_text(
-                json.dumps({"repositories": [{"path": "Fleet/Example"}]}),
+                json.dumps({
+                    "defaultPresetProfile": "constitution-fifteen-governance-presets",
+                    "level0PresetProfile": "constitution-fifteen-governance-presets",
+                    "repositories": [{"path": "Fleet/Example",
+                                      "presetProfile": "constitution-fifteen-governance-presets"}],
+                }),
                 encoding="utf-8",
             )
             command = [
