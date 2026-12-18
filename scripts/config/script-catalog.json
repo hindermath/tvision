@@ -1,7 +1,7 @@
 {
   "$schema": "./script-catalog.schema.json",
   "schemaVersion": 1,
-  "updated": "2026-07-28",
+  "updated": "2026-12-18",
   "canonicalRoot": "scripts",
   "categories": [
     {
@@ -36,6 +36,7 @@
       "patterns": [
         "install-spec-kit-*",
         "resolve-model-routing.*",
+        "resolve-model-routing-runner.ps1",
         "update-spec-kit.*",
         "sync-constitution.*",
         "register-level2-*",
