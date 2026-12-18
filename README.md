@@ -1240,14 +1240,14 @@ documentation is preserved.*
 ## Spec-kit Workflow / Spec Kit Workflow
 
 Dieses Level-2-Repository ist für Specification-Driven Development mit Spec
-Kit vorbereitet. Die installierten zwölf Governance-Presets definieren
+Kit vorbereitet. Die installierten 15 Governance-Presets definieren
 Prüfungen und Nachweise, starten aber keinen Lauf und erteilen keine
 Remote-, Merge- oder Bypass-Berechtigung. Der sichere nächste Schritt ist
 zuerst eine Status- oder Read-Operation; ein fachlicher Lauf benötigt einen
 ausdrücklichen Auftrag.
 
 *This level-2 repository is prepared for specification-driven development with
-Spec Kit. The twelve installed governance presets define checks and evidence,
+Spec Kit. The fifteen installed governance presets define checks and evidence,
 but start no run and grant no remote, merge, or bypass authority. The safe next
 step is a status or read operation; functional work requires an explicit
 instruction.*
@@ -1283,3 +1283,19 @@ Keine Bewertung von Personen, Lernleistung, Sicherheit oder KI-Produktivitaet.
 
 The existing statistics remain authoritative. The separate context documents
 reproducible Git measurements, not personal performance, learning, security or AI productivity.
+
+<!-- fleet-standard-2026-12 -->
+## Spec-Kit-Governance-Presets / Spec Kit Governance Presets
+
+DE: Das verbindliche Profil `constitution-fifteen-governance-presets`
+enthält 15 Presets. [Die Projektverfassung](constitution.md) nennt die
+Versionen und Prioritäten. Prüfe den lokalen Stand mit `specify preset list`.
+Frühere Pilotberichte dokumentieren den damaligen Stand. Eine Installation
+startet keinen autonomen Lauf und erteilt keine Freigabe.
+
+EN: The required `constitution-fifteen-governance-presets` profile contains
+15 presets. The [project constitution](constitution.md) lists versions and
+priorities. Check the local installation with `specify preset list`.
+Earlier pilot reports describe their historical state. Installation starts
+no autonomous run and grants no approval.
+<!-- /fleet-standard-2026-12 -->

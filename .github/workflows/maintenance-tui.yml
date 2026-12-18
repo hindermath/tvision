@@ -29,6 +29,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Secure-Trader preflight tests resolve the pinned source commit.
+          fetch-depth: 0
 
       - name: Set up .NET 11 SDK
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -44,7 +47,7 @@ jobs:
           }
           $runtimes = dotnet --list-runtimes
           if ($LASTEXITCODE -ne 0 -or -not ($runtimes -match '^Microsoft\.NETCore\.App 10\.0\.')) {
-            throw 'The net10.0 maintenance tests require the .NET 10 runtime.'
+            throw 'The net10.0 tests require the .NET 10 runtime.'
           }
 
       - name: Install Python
@@ -79,8 +82,9 @@ jobs:
           $archivePath = Join-Path $env:RUNNER_TEMP $archive
           $checksumPath = "${archivePath}.sha256"
           $extractRoot = Join-Path $env:RUNNER_TEMP 'ripgrep'
-          Invoke-WebRequest -Uri "${release}/${archive}" -OutFile $archivePath
-          Invoke-WebRequest -Uri "${release}/${archive}.sha256" -OutFile $checksumPath
+          $downloadOptions = @{ MaximumRetryCount = 2; RetryIntervalSec = 5; ConnectionTimeoutSeconds = 30; OperationTimeoutSeconds = 60 }
+          Invoke-WebRequest -Uri "${release}/${archive}" -OutFile $archivePath @downloadOptions
+          Invoke-WebRequest -Uri "${release}/${archive}.sha256" -OutFile $checksumPath @downloadOptions
           $expected = Get-Content -LiteralPath $checksumPath |
             Where-Object { $_ -match '^[0-9a-fA-F]{64}$' } |
             Select-Object -First 1

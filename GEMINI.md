@@ -235,9 +235,7 @@ Bedienung: `docs/project-statistics/README.md`; Quellen und Abnahme:
 `docs/maintenance/project-statistics-rollout-v010.md`. Kein automatischer
 Spec-Kit-Lauf und keine Commit-/Push-/Merge- oder menschliche Freigabe durch das Preset.
 
-The current profile adds assurance v0.1.11 at priority 15 and statistics v0.1.5
-at priority 90 to the unchanged twelve-preset base. This overrides older profile guidance. Preserve global defaults and defer operational assignment
-until delivery. Keep legacy Profile 2 authoritative; use the separate UTC context
+The fifteen-preset profile includes statistics v0.1.5 at priority 90. Keep legacy Profile 2 authoritative; use the separate UTC context
 with reference models disabled. After feature/implementation completion, commit
 content first, preview an expressly authorized update, render both contexts,
 commit outputs and verify read-only status. Statistics do not rate people,
@@ -268,3 +266,15 @@ constitution commands on Levels 1/2. Installation does not change a
 constitution or start measurement or rollout. Existing statistics stay
 authoritative. Never use statistics to rate learners.
 <!-- project-statistics-pilot:end -->
+
+<!-- fleet-security-2026-12 -->
+## Gemeinsame Sicherheitsprüfung / Shared security review
+
+DE: Vor der Planung `constitution.md` und die passende Projektzeile lesen.
+Auf Level 2 NIST SSDF und CWE Top 25 anwenden. Nach XVI–XIX Lieferkette,
+Bedrohungen, Vertrauensgrenzen und Pflichten mit Begründung und Belegen prüfen.
+
+EN: Read `constitution.md` and the relevant project row before planning.
+Apply NIST SSDF and CWE Top 25 at Level 2. Under XVI–XIX assess supply
+chains, threats, trust boundaries and obligations. Record reasons and evidence.
+<!-- /fleet-security-2026-12 -->
