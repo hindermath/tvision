@@ -222,7 +222,7 @@ across Spec Kit updates.*
 <!-- project-statistics-rollout:begin -->
 ## Statistik-Preset und Pflege / Statistics preset and maintenance
 
-Das Profil `constitution-fifteen-governance-presets` enthält Statistik v0.1.5 mit Priorität 90.
+Das Profil `constitution-fifteen-governance-presets` enthält Statistik v0.1.8 mit Priorität 90.
 `docs/project-statistics/config.json` steuert den getrennten UTC-/52-Wochen-Kontext.
 Profil 2 bleibt kanonisch; Referenzmodelle im neuen Kontext bleiben aus.
 Nach abgeschlossenem Feature/Implementierungsabschnitt Inhalte zuerst committen,
@@ -233,7 +233,7 @@ Bedienung: `docs/project-statistics/README.md`; Quellen und Abnahme:
 `docs/maintenance/project-statistics-rollout-v010.md`. Kein automatischer
 Spec-Kit-Lauf und keine Commit-/Push-/Merge- oder menschliche Freigabe durch das Preset.
 
-The fifteen-preset profile includes statistics v0.1.5 at priority 90. Keep legacy Profile 2 authoritative; use the separate UTC context
+The fifteen-preset profile includes statistics v0.1.8 at priority 90. Keep legacy Profile 2 authoritative; use the separate UTC context
 with reference models disabled. After feature/implementation completion, commit
 content first, preview an expressly authorized update, render both contexts,
 commit outputs and verify read-only status. Statistics do not rate people,
@@ -246,9 +246,9 @@ usage and rollout records. Installation grants no feature or delivery authority.
 
 DE: Level 0 und alle kanonischen Level-1/2-Ziele verwenden
 `constitution-fifteen-governance-presets`. Die 15 Presets enthalten
-`secure-development-assurance-governance` v0.1.11 (Priorität 15),
-`project-statistics-governance` v0.1.5 (90) und
-`constitution-governance` v0.1.5 (5). Die Quellrepos der Klasse
+`secure-development-assurance-governance` v0.1.13 (Priorität 15),
+`project-statistics-governance` v0.1.8 (90) und
+`constitution-governance` v0.2.2 (5). Die Quellrepos der Klasse
 `preset` bleiben ausgeschlossen. Für Verfassungsbefehle auf Level 1/2
 eine vertrauenswürdige Level-0-Quelle wählen. Installation ändert keine
 Verfassung und startet weder Messung noch Rollout. Die bestehende Statistik
@@ -256,9 +256,9 @@ bleibt maßgeblich. Keine Bewertung von Lernenden durch Statistik.
 
 EN: Level 0 and all canonical Level 1/2 targets use
 `constitution-fifteen-governance-presets`. The 15 presets include
-`secure-development-assurance-governance` v0.1.11 (priority 15),
-`project-statistics-governance` v0.1.5 (90) and
-`constitution-governance` v0.1.5 (5). Source repositories in the
+`secure-development-assurance-governance` v0.1.13 (priority 15),
+`project-statistics-governance` v0.1.8 (90) and
+`constitution-governance` v0.2.2 (5). Source repositories in the
 `preset` class stay excluded. Select a trusted Level 0 source for
 constitution commands on Levels 1/2. Installation does not change a
 constitution or start measurement or rollout. Existing statistics stay
