@@ -103,6 +103,110 @@ class ConstitutionTests(unittest.TestCase):
                                 check=True, text=True, capture_output=True).stdout.strip()
         return parent, commit
 
+    def commit_pair(self, data):
+        for name in ("constitution.md", ".specify/memory/constitution.md"):
+            (self.repo / name).write_bytes(data)
+        subprocess.run(["git", "-C", str(self.repo), "-c", "core.autocrlf=false", "add", "constitution.md",
+                        ".specify/memory/constitution.md"], check=True)
+        subprocess.run(["git", "-C", str(self.repo), "-c", "user.name=Test",
+                        "-c", "user.email=test@example.invalid", "commit", "-qm", "test pair"], check=True)
+
+    def prepare_legacy(self):
+        parent, commit = self.make_parent(level=2)
+        ctx = json.loads(self.context.read_text())
+        ctx.update(level=2, parent={"path": str(parent),
+                   "sha256": hashlib.sha256(parent.read_bytes()).hexdigest(), "commit": commit},
+                   projectFacts={key: "Evidence" for key in (
+                       "runtime", "build", "test", "documentationAndA11y", "security", "agentSurfaces")})
+        self.context.write_text(json.dumps(ctx))
+        # Old project predates the parent rule, but has its own mandatory rule.
+        legacy = self.candidate.read_bytes().replace(b"validate input", b"retain local checks")
+        self.commit_pair(legacy)
+        self.candidate.write_bytes(self.candidate.read_bytes().replace(b"0.1.0", b"0.2.0").replace(
+            b"## Governance", b"The project MUST retain local checks because invalid data causes harm.\n\n## Governance"))
+        self.legacy = legacy
+        return ("--adopt-legacy", "--expected-sha256", hashlib.sha256(legacy).hexdigest(),
+                "--candidate", str(self.candidate))
+
+    def test_adoption_requires_registered_level_two_and_full_history(self):
+        args = self.prepare_legacy()
+        original = self.context.read_bytes()
+        ctx = json.loads(original)
+        ctx["level"] = 0
+        del ctx["parent"]
+        self.context.write_text(json.dumps(ctx))
+        self.assertIn("registered Level 2", self.run_engine("update", *args)[1]["issues"][0])
+        self.context.write_bytes(original)
+        head = subprocess.check_output(["git", "-C", str(self.repo), "rev-parse", "HEAD"])
+        (self.repo / ".git/shallow").write_bytes(head)
+        self.assertIn("full local history", self.run_engine("update", *args)[1]["issues"][0])
+
+    def test_explicit_legacy_preview_apply_status(self):
+        args = self.prepare_legacy()
+        for op in ("create", "status", "review"):
+            self.assertEqual(self.run_engine(op, *args)[1]["result"], "Blocked")
+        self.assertEqual(self.run_engine("update", *args[3:])[1]["result"], "NeedsClarification")
+        self.assertEqual(self.run_engine("update", args[0], *args[3:])[1]["result"], "Blocked")
+        _, preview = self.run_engine("update", *args)
+        self.assertEqual(preview["result"], "Pass", preview)
+        self.assertEqual(preview["operation"], "AdoptLegacy")
+        self.assertEqual(preview["changedPaths"], [])
+        self.assertEqual((self.repo / "constitution.md").read_bytes(), self.legacy)
+        apply = (*args, "--apply", "--approved-sha256", preview["candidateSha256"],
+                 "--approved-preview-sha256", preview["approvalSha256"])
+        for index in (2, 7, 9):
+            bad = list(apply)
+            bad[index] = "0" * 64
+            self.assertEqual(self.run_engine("update", *bad)[1]["result"], "Blocked")
+        _, result = self.run_engine("update", *apply)
+        self.assertEqual(result["result"], "Pass", result)
+        self.assertEqual(result["changedPaths"],
+                         ["constitution.md", str(Path(".specify/memory/constitution.md"))])
+        self.assertEqual(self.run_engine("status")[1]["result"], "Pass")
+        self.assertEqual(self.run_engine("review")[1]["result"], "Pass")
+        self.assertEqual(self.run_engine("update", *apply)[1]["result"], "Blocked")
+        self.commit_pair((self.repo / "constitution.md").read_bytes())
+        _, reject = self.run_engine("update", *args[:2], result["rootSha256"], *args[3:])
+        self.assertIn("existing provenance", reject["issues"][0])
+        self.commit_pair(self.legacy)
+        _, reject = self.run_engine("update", *args)
+        self.assertIn("prior provenance", reject["issues"][0])
+
+    def test_adoption_retains_local_and_inherited_rules_and_version_gate(self):
+        args = self.prepare_legacy()
+        original = self.candidate.read_bytes()
+        for token, issue in [(b"retain local checks", "existing MUST"),
+                             (b"validate input", "inherited MUST"), (b"0.2.0", "version must increase")]:
+            self.candidate.write_bytes(original.replace(token, b"0.1.0"))
+            _, reject = self.run_engine("update", *args)
+            self.assertIn(issue, reject["issues"][0])
+        self.candidate.write_bytes(original)
+        addendum = self.repo / ".specify/presets/extra"
+        (addendum / "templates").mkdir(parents=True)
+        (addendum / "preset.yml").write_text(
+            'provides:\n  templates:\n    - type: "template"\n'
+            '      name: "constitution-template"\n      file: "templates/addendum.md"\n')
+        (addendum / "templates/addendum.md").write_text("Agents MUST respect local decisions.\n")
+        _, reject = self.run_engine("update", *args)
+        self.assertIn("MUST rules from extra", reject["issues"][0])
+
+    def test_adoption_rejects_mismatched_pair_uncommitted_source_and_replayed_preview(self):
+        args = self.prepare_legacy()
+        _, preview = self.run_engine("update", *args)
+        changed = self.legacy + b"\nNew line\n"
+        (self.repo / "constitution.md").write_bytes(changed)
+        self.assertIn("mirrors differ", self.run_engine("update", *args)[1]["issues"][0])
+        (self.repo / ".specify/memory/constitution.md").write_bytes(changed)
+        _, result = self.run_engine("update", *args[:2], hashlib.sha256(changed).hexdigest(), *args[3:])
+        self.assertIn("committed source", result["issues"][0])
+        self.commit_pair(changed)
+        self.commit_pair(self.legacy)
+        _, result = self.run_engine("update", *args, "--apply", "--approved-sha256", preview["candidateSha256"],
+                                    "--approved-preview-sha256", preview["approvalSha256"])
+        self.assertIn("preview binding", result["issues"][0])
+        self.assertEqual((self.repo / "constitution.md").read_bytes(), self.legacy)
+
+
     def test_create_preview_is_read_only_then_creates_pair(self):
         args = ("--candidate", str(self.candidate))
         before = sorted(str(p.relative_to(self.repo)) for p in self.repo.rglob("*"))
@@ -412,7 +516,7 @@ class ConstitutionTests(unittest.TestCase):
             module.write_sbom(b"safe\n")
             with self.assertRaises(FileExistsError):
                 module.write_sbom(b"replacement\n")
-        output = self.repo / "dist/constitution-governance-v0.1.5.spdx.json"
+        output = self.repo / "dist/constitution-governance-v0.2.2.spdx.json"
         self.assertEqual(output.read_bytes(), b"safe\n")
         self.assertEqual(output.stat().st_mode & 0o777, 0o600)
 
@@ -449,6 +553,104 @@ class ConstitutionTests(unittest.TestCase):
         self.context.write_text(json.dumps(data))
         _, j = self.run_engine("create", "--candidate", str(self.candidate))
         self.assertEqual(j["result"], "Pass", j)
+
+    def local_fixture(self, level=2):
+        parent, commit = self.make_parent(level)
+        for repo in [self.repo] + ([parent.parent] if level == 2 else []):
+            subprocess.run(["git", "-C", str(repo), "remote", "remove", "origin"], check=True)
+        self.registry = self.level0_root / "scripts/config/agentic-workspace-fleet.json"
+        data = json.loads(self.context.read_text())
+        data.update(level=level, repositoryMode="LocalRegistered", repositoryId="child",
+                    parent={"path": str(parent), "sha256": hashlib.sha256(parent.read_bytes()).hexdigest(),
+                            "commit": commit}, projectFacts={key: "Evidence" for key in (
+                        "runtime", "build", "test", "documentationAndA11y", "security", "agentSurfaces")})
+        self.context.write_text(json.dumps(data))
+        rows = json.loads(self.registry.read_text())["targets"]
+        for row in rows:
+            del row["remote"]
+            row["registrationMode"] = "LocalRegistered"
+        self.record_local(rows)
+        return rows
+
+    def record_local(self, rows):
+        self.registry.write_text(json.dumps({"targets": rows}))
+        git = ["git", "-C", str(self.level0_root)]
+        subprocess.run(git + ["-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                              "commit", "-qam", "register"], check=True)
+        data = json.loads(self.context.read_text())
+        data["registryCommit"] = subprocess.check_output(git + ["rev-parse", "HEAD"], text=True).strip()
+        if data["level"] == 1:
+            data["parent"]["commit"] = data["registryCommit"]
+        self.context.write_text(json.dumps(data))
+
+    def test_local_prepared_level_one(self):
+        self.local_fixture(1)
+        args = ["--candidate", str(self.candidate)]
+        self.assertEqual(self.run_engine("create", *args)[1]["result"], "NeedsClarification")
+        result = self.run_engine("create", "--local-registered", *args)[1]
+        self.assertEqual(result["result"], "Pass", result)
+        self.assertIsNone(result["registration"]["validatedOrigin"])
+
+    def test_local_manual_create_review_both_shells(self):
+        self.local_fixture()
+        args = ["--candidate", str(self.candidate), "--local-registered"]
+        preview = self.run_engine("create", *args)[1]
+        self.assertEqual(preview["result"], "Pass", preview)
+        applied = self.run_engine("create", *args, "--apply", "--approved-sha256", preview["candidateSha256"],
+                                  "--approved-preview-sha256", preview["approvalSha256"])[1]
+        self.assertEqual(applied["result"], "Pass", applied)
+        for command, suffix in [(["bash"], "sh"), (["pwsh", "-NoProfile", "-File"], "ps1")]:
+            if not shutil.which(command[0]) or (os.name == "nt" and suffix == "sh"):
+                continue
+            result = subprocess.run([*command, str(ENGINE.with_name("constitution-governance." + suffix)),
+                "status", "--repo", str(self.repo), "--context", str(self.context), "--level0-root",
+                str(self.level0_root), "--workspace-root", str(self.workspace_root), "--local-registered"],
+                text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_local_ambiguous_missing_or_mixed_registration(self):
+        parent, child = self.local_fixture()
+        for rows in ([parent], [parent, child, dict(child, id="other")],
+                     [parent, child, dict(child, path="elsewhere")], [parent, dict(child, id="other")],
+                     [parent, dict(child, remote="https://example.invalid/origin")],
+                     [dict(parent, path="somewhere"), child], [dict(parent, registrationMode=""), child]):
+            with self.subTest(rows=rows):
+                self.record_local(rows)
+                result = self.run_engine("create", "--local-registered", "--candidate", str(self.candidate))[1]
+                self.assertEqual(result["result"], "NeedsClarification", result)
+
+    def test_local_registry_pin_and_parent_changes_before_apply(self):
+        rows = self.local_fixture()
+        args = ["--candidate", str(self.candidate), "--local-registered"]
+        preview = self.run_engine("create", *args)[1]
+        self.assertEqual(preview["result"], "Pass", preview)
+        apply = [*args, "--apply", "--approved-sha256", preview["candidateSha256"],
+                 "--approved-preview-sha256", preview["approvalSha256"]]
+        parent = self.repo.parent / "constitution.md"
+        original = parent.read_bytes()
+        parent.write_bytes(original + b"\n")
+        self.assertNotEqual(self.run_engine("create", *apply)[1]["result"], "Pass")
+        parent.write_bytes(original)
+        prior = self.context.read_bytes()
+        rows[-1]["revision"] = "new"
+        self.record_local(rows)
+        updated = self.context.read_bytes()
+        self.context.write_bytes(prior)
+        self.assertEqual(self.run_engine("create", *args)[1]["result"], "NeedsClarification")
+        self.context.write_bytes(updated)
+        self.assertNotEqual(self.run_engine("create", *apply)[1]["result"], "Pass")
+        self.assertFalse((self.repo / "constitution.md").exists())
+
+    def test_local_rejects_fork_or_any_remote(self):
+        self.local_fixture()
+        args = ["--local-registered", "--candidate", str(self.candidate)]
+        data = json.loads(self.context.read_text())
+        self.context.write_text(json.dumps(dict(data, externalKind="Fork")))
+        self.assertEqual(self.run_engine("create", *args)[1]["result"], "NeedsClarification")
+        self.context.write_text(json.dumps(data))
+        subprocess.run(["git", "-C", str(self.repo), "remote", "add", "other",
+                        "https://example.invalid/local.git"], check=True)
+        self.assertEqual(self.run_engine("create", *args)[1]["result"], "NeedsClarification")
 
     def test_external_fork_requires_registered_origin_and_upstream(self):
         parent, commit = self.make_parent(level=2)
@@ -776,13 +978,13 @@ class ConstitutionTests(unittest.TestCase):
         self.assertIn("  publish:", workflow)
         self.assertIn("needs: build", workflow)
         self.assertIn("git archive --format=zip", workflow)
-        self.assertIn('cmp "$RUNNER_TEMP/constitution-governance-v0.1.5.zip"', workflow)
+        self.assertIn('cmp "$RUNNER_TEMP/constitution-governance-v0.2.2.zip"', workflow)
         publish = workflow.split("  publish:\n", 1)[1]
         self.assertNotIn("python scripts/build_release_evidence.py", publish)
         self.assertIn("python -I -", publish)
         self.assertIn('cd "$RUNNER_TEMP"', publish)
         self.assertNotIn("dist/*", publish)
-        self.assertIn("tags: ['v0.1.5']", workflow)
+        self.assertIn("tags: ['v0.2.2']", workflow)
         self.assertIn("assert sbom ==", publish)
         self.assertIn('read_bytes() == checksums', publish)
         self.assertIn('test "$actual_files" = "$expected_files"', publish)
